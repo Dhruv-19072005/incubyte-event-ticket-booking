@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/* Gatepass design tokens: ultramarine ticket ink on cool paper, marigold only for urgency. */
+@theme {
+  --color-paper: #edeff7;
+  --color-stub: #ffffff;
+  --color-ink: #141a3a;
+  --color-slate: #565e7f;
+  --color-line: #d3d8ea;
+  --color-ultra: #2a2fd0;
+  --color-ultra-deep: #1d21a3;
+  --color-ultra-soft: #e3e5fb;
+  --color-marigold: #ffb000;
+  --color-ok: #0b7d6e;
+  --color-danger: #c42b4b;
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ultra);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply bg-ultra text-white hover:bg-ultra-deep disabled:bg-line disabled:text-slate;
+  }
+  .btn-ghost {
+    @apply border border-line bg-stub text-ink hover:border-ultra hover:text-ultra disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:brightness-90 disabled:opacity-50;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-stub px-3 text-sm text-ink placeholder:text-slate/70 focus:border-ultra;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
