@@ -4,11 +4,14 @@ import helmet from 'helmet';
 import type { Database } from 'better-sqlite3';
 import { authenticate, requireAdmin } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { createBookingRepository } from './repositories/bookingRepository';
 import { createEventRepository } from './repositories/eventRepository';
 import { createUserRepository } from './repositories/userRepository';
 import { authRoutes } from './routes/auth';
+import { bookingRoutes } from './routes/bookings';
 import { eventRoutes } from './routes/events';
 import { createAuthService } from './services/authService';
+import { createBookingService } from './services/bookingService';
 import { createEventService } from './services/eventService';
 
 export interface AppDeps {
@@ -30,11 +33,17 @@ export function createApp(deps: AppDeps): Express {
   const auth = createAuthService(users, deps.jwtSecret);
   const requireAuth = authenticate(auth, users);
   const now = deps.now ?? (() => new Date());
-  const events = createEventService(createEventRepository(deps.db), now);
+  const eventRepo = createEventRepository(deps.db);
+  const bookingRepo = createBookingRepository(deps.db);
+  // better-sqlite3 transactions are synchronous, so check-then-write sequences cannot interleave.
+  const transaction = <T>(fn: () => T): T => deps.db.transaction(fn)();
+  const events = createEventService(eventRepo, bookingRepo, now, transaction);
+  const bookings = createBookingService(eventRepo, bookingRepo, now, transaction);
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRoutes(auth, requireAuth));
   app.use('/api/events', eventRoutes(events, requireAuth, requireAdmin));
+  app.use('/api', bookingRoutes(bookings, requireAuth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

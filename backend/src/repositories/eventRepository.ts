@@ -119,6 +119,18 @@ export function createEventRepository(db: Database) {
       return rows.map(toRecord);
     },
 
+    /**
+     * Atomically takes seats. The `seats_available >= ?` guard sits inside the UPDATE itself,
+     * so the check and the decrement can never be separated by another request.
+     */
+    reserveSeats(id: number, seats: number): boolean {
+      return (
+        db
+          .prepare('UPDATE events SET seats_available = seats_available - ? WHERE id = ? AND deleted_at IS NULL AND seats_available >= ?')
+          .run(seats, id, seats).changes > 0
+      );
+    },
+
     /** Atomic increment, so two concurrent admins never overwrite each other. */
     addSeats(id: number, seats: number): EventRecord | undefined {
       db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ? AND deleted_at IS NULL').run(seats, id);

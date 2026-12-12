@@ -1,11 +1,13 @@
 import { badRequest, conflict, notFound } from '../errors';
+import type { BookingRepository } from '../repositories/bookingRepository';
 import type { EventRecord, EventRepository } from '../repositories/eventRepository';
+import type { Transaction } from './bookingService';
 import { CATEGORIES, type CreateEventInput, type SearchEventsInput, type UpdateEventInput } from '../schemas/event';
 
 type Clock = () => Date;
 
 /** Business rules for events. */
-export function createEventService(events: EventRepository, now: Clock) {
+export function createEventService(events: EventRepository, bookings: BookingRepository, now: Clock, transaction: Transaction) {
   const assertInFuture = (dateIso: string) => {
     if (new Date(dateIso).getTime() <= now().getTime()) {
       throw badRequest('EVENT_IN_PAST', 'Event date and time must be in the future');
@@ -69,7 +71,12 @@ export function createEventService(events: EventRepository, now: Clock) {
 
     remove(id: number): void {
       get(id);
-      events.softDelete(id, now().toISOString());
+      // Confirmed bookings are cancelled with the event; they stay in users' history.
+      transaction(() => {
+        const nowIso = now().toISOString();
+        bookings.cancelAllForEvent(id, nowIso);
+        events.softDelete(id, nowIso);
+      });
     },
   };
 }
