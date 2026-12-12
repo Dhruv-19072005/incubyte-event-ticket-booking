@@ -38,3 +38,63 @@ export const idParamSchema = z.coerce.number().int().positive();
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const addSeatsSchema = z.object({
+  seats: wholeNumber('Seats').min(1, 'Seats must be at least 1').max(1_000_000, 'Too many seats at once'),
+});
+
+/** HTML forms send empty strings for untouched inputs; treat those as "not provided". */
+const blankToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+const optionalText = z.preprocess(blankToUndefined, z.string().trim().max(150).optional());
+
+const optionalPrice = (label: string) =>
+  z.preprocess(
+    blankToUndefined,
+    z.coerce.number({ error: `${label} must be a number` }).min(0, `${label} cannot be negative`).optional(),
+  );
+
+/**
+ * Accepts a full ISO date-time or a plain YYYY-MM-DD. A plain date means the whole UTC day:
+ * start-of-day when used as a lower bound, end-of-day when used as an upper bound.
+ */
+const dateBound = (label: string, bound: 'start' | 'end') =>
+  z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .transform((value, ctx) => {
+        const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+        const iso = dateOnly ? `${value}T${bound === 'start' ? '00:00:00.000' : '23:59:59.999'}Z` : value;
+        const parsed = new Date(iso);
+        const looksIso = dateOnly || /^\d{4}-\d{2}-\d{2}T/.test(value);
+        if (!looksIso || Number.isNaN(parsed.getTime())) {
+          ctx.addIssue({ code: 'custom', message: `${label} must be a date (YYYY-MM-DD) or ISO date-time` });
+          return z.NEVER;
+        }
+        return parsed.toISOString();
+      })
+      .optional(),
+  );
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalText,
+    venue: optionalText,
+    category: z.preprocess(blankToUndefined, z.enum(CATEGORIES, { error: `Category must be one of: ${CATEGORIES.join(', ')}` }).optional()),
+    dateFrom: dateBound('dateFrom', 'start'),
+    dateTo: dateBound('dateTo', 'end'),
+    minPrice: optionalPrice('minPrice'),
+    maxPrice: optionalPrice('maxPrice'),
+  })
+  .refine((v) => v.minPrice === undefined || v.maxPrice === undefined || v.minPrice <= v.maxPrice, {
+    message: 'minPrice cannot be greater than maxPrice',
+    path: ['minPrice'],
+  })
+  .refine((v) => v.dateFrom === undefined || v.dateTo === undefined || v.dateFrom <= v.dateTo, {
+    message: 'dateFrom cannot be after dateTo',
+    path: ['dateFrom'],
+  });
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

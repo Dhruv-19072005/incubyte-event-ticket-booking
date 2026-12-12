@@ -1,6 +1,6 @@
 import { badRequest, conflict, notFound } from '../errors';
 import type { EventRecord, EventRepository } from '../repositories/eventRepository';
-import type { CreateEventInput, UpdateEventInput } from '../schemas/event';
+import { CATEGORIES, type CreateEventInput, type SearchEventsInput, type UpdateEventInput } from '../schemas/event';
 
 type Clock = () => Date;
 
@@ -32,6 +32,18 @@ export function createEventService(events: EventRepository, now: Clock) {
     get,
 
     listUpcoming: (): EventRecord[] => events.listUpcoming(now().toISOString()),
+
+    search: (filters: SearchEventsInput): EventRecord[] => events.search(filters, now().toISOString()),
+
+    categories: (): readonly string[] => CATEGORIES,
+
+    addSeats(id: number, seats: number): EventRecord {
+      const event = get(id);
+      if (new Date(event.date).getTime() <= now().getTime()) {
+        throw conflict('EVENT_STARTED', 'Cannot add seats to an event that has already started');
+      }
+      return events.addSeats(id, seats)!;
+    },
 
     create(input: CreateEventInput): EventRecord {
       const code = normaliseCode(input.code);

@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { createEventSchema, idParamSchema, updateEventSchema } from '../schemas/event';
+import { addSeatsSchema, createEventSchema, idParamSchema, searchEventsSchema, updateEventSchema } from '../schemas/event';
 import type { EventService } from '../services/eventService';
 
 export function eventRoutes(events: EventService, requireAuth: RequestHandler, requireAdmin: RequestHandler) {
@@ -8,6 +8,15 @@ export function eventRoutes(events: EventService, requireAuth: RequestHandler, r
 
   router.get('/', (_req, res) => {
     res.json({ events: events.listUpcoming() });
+  });
+
+  // Fixed paths must be registered before '/:id' so they are not read as an id.
+  router.get('/search', (req, res) => {
+    res.json({ events: events.search(searchEventsSchema.parse(req.query)) });
+  });
+
+  router.get('/categories', (_req, res) => {
+    res.json({ categories: events.categories() });
   });
 
   router.post('/', requireAdmin, (req, res) => {
@@ -21,6 +30,11 @@ export function eventRoutes(events: EventService, requireAuth: RequestHandler, r
   router.put('/:id', requireAdmin, (req, res) => {
     const id = idParamSchema.parse(req.params.id);
     res.json({ event: events.update(id, updateEventSchema.parse(req.body)) });
+  });
+
+  router.post('/:id/add-seats', requireAdmin, (req, res) => {
+    const id = idParamSchema.parse(req.params.id);
+    res.json({ event: events.addSeats(id, addSeatsSchema.parse(req.body).seats) });
   });
 
   router.delete('/:id', requireAdmin, (req, res) => {

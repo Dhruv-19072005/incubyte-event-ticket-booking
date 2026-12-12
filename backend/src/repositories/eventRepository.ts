@@ -1,5 +1,5 @@
 import type { Database } from 'better-sqlite3';
-import type { Category } from '../schemas/event';
+import type { Category, SearchEventsInput } from '../schemas/event';
 
 /** What the API returns for an event. `price` is in major units (e.g. 499.5). */
 export interface EventRecord {
@@ -47,6 +47,9 @@ export interface NewEvent {
 
 const toCents = (price: number) => Math.round(price * 100);
 
+/** Makes user text safe inside a LIKE pattern so '%' and '_' are matched literally. */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (m) => `\\${m}`);
+
 /** Data access for events. Every query ignores soft-deleted rows. */
 export function createEventRepository(db: Database) {
   const findById = (id: number): EventRecord | undefined => {
@@ -78,6 +81,48 @@ export function createEventRepository(db: Database) {
         .prepare('SELECT * FROM events WHERE deleted_at IS NULL AND date > ? ORDER BY date ASC, id ASC')
         .all(nowIso) as EventRow[];
       return rows.map(toRecord);
+    },
+
+    /** Upcoming events matching every provided filter (AND). Text filters are case-insensitive substrings. */
+    search(filters: SearchEventsInput, nowIso: string): EventRecord[] {
+      const where = ['deleted_at IS NULL', 'date > ?'];
+      const params: (string | number)[] = [nowIso];
+      const like = (column: string, text: string) => {
+        where.push(`${column} LIKE ? ESCAPE '\\'`);
+        params.push(`%${escapeLike(text)}%`);
+      };
+      if (filters.name) like('name', filters.name);
+      if (filters.venue) like('venue', filters.venue);
+      if (filters.category) {
+        where.push('category = ?');
+        params.push(filters.category);
+      }
+      if (filters.dateFrom) {
+        where.push('date >= ?');
+        params.push(filters.dateFrom);
+      }
+      if (filters.dateTo) {
+        where.push('date <= ?');
+        params.push(filters.dateTo);
+      }
+      if (filters.minPrice !== undefined) {
+        where.push('price_cents >= ?');
+        params.push(toCents(filters.minPrice));
+      }
+      if (filters.maxPrice !== undefined) {
+        where.push('price_cents <= ?');
+        params.push(toCents(filters.maxPrice));
+      }
+      const rows = db
+        .prepare(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY date ASC, id ASC`)
+        .all(...params) as EventRow[];
+      return rows.map(toRecord);
+    },
+
+    /** Atomic increment, so two concurrent admins never overwrite each other. */
+    addSeats(id: number, seats: number): EventRecord | undefined {
+      db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ? AND deleted_at IS NULL').run(seats, id);
+      return findById(id);
     },
 
     update(id: number, fields: Partial<Omit<NewEvent, 'seatsAvailable'>>): EventRecord | undefined {
