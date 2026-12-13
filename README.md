@@ -8,9 +8,25 @@ A full-stack event ticket booking app built as a TDD kata. Users register, brows
 
 ## Screenshots
 
-> Add your own screenshots to `docs/screenshots/` after running the app locally, then reference them here:
->
-> `![Events](docs/screenshots/events.png)` `![Booking](docs/screenshots/book.png)` `![My bookings](docs/screenshots/bookings.png)` `![Admin](docs/screenshots/admin.png)`
+**Log in**
+
+![Login](docs/screenshots/login.png)
+
+**Upcoming events** (each event is a ticket; the date is the perforated stub)
+
+![Events](docs/screenshots/events.png)
+
+**Booking dialog** (choose how many tickets; the total updates live)
+
+![Book tickets](docs/screenshots/book.png)
+
+**My bookings** (with a Cancel button while the event has not started)
+
+![My bookings](docs/screenshots/bookings.png)
+
+**Admin: manage events** (add, edit, delete events and add seats)
+
+![Admin](docs/screenshots/admin.png)
 
 ## Running it locally
 
@@ -121,7 +137,7 @@ See [docs/TEST_REPORT.md](docs/TEST_REPORT.md): 110 backend tests (about 97% lin
 - Claude also wrote the React frontend (components, pages, styling) and the component tests, the seed script and this README.
 - Claude ran the test suites and the production build in its own environment and fixed issues it found (for example a TypeScript config problem and a flaky way of mocking rejected promises in the frontend tests).
 
-**Reflection (replace with your own words before submitting):**
-Write here, honestly, what you reviewed, ran, changed or learned: for example which parts of the code you read line by line, what you modified, what you found surprising, and where AI helped or slowed you down.
+**Reflection:**
+Claude wrote almost all of the code and tests in this project, following TDD (failing tests first, then the implementation). I ran the finished app on my own Windows machine to check it. I hit a PowerShell script-policy error and an npm install failure caused by a native SQLite package that needed C++ build tools. We fixed that by switching to Node's built-in SQLite, and all 110 backend tests still passed, which showed me why tests make such changes safe. I then tried the app myself: logging in as a user and an admin, creating and booking events, and cancelling bookings. I took the screenshots in this README from my own running copy.
 
 **Responsible use:** every commit that involved AI has the co-author trailer. I will be able to explain the code, the design decisions above and the trade-offs in the interview.
