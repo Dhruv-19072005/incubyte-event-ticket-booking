@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
-import type { Database as Db } from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 /**
  * Schema notes
@@ -51,11 +50,27 @@ CREATE INDEX IF NOT EXISTS idx_bookings_event ON bookings (event_id);
 `;
 
 /** Opens (and creates, if needed) a SQLite database file and applies the schema. */
-export function openDatabase(filePath: string): Db {
+export function openDatabase(filePath: string): DatabaseSync {
   fs.mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true });
-  const db = new Database(filePath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  const db = new DatabaseSync(filePath);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   return db;
+}
+
+/**
+ * Runs `fn` inside one transaction: everything commits together or is rolled back on error.
+ * node:sqlite is synchronous, so no other request can run between the checks and the writes.
+ * BEGIN IMMEDIATE takes the write lock up front, which also protects against a second process.
+ */
+export function runInTransaction<T>(db: DatabaseSync, fn: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 }

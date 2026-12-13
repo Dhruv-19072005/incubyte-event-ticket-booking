@@ -2,7 +2,7 @@
 
 A full-stack event ticket booking app built as a TDD kata. Users register, browse and search upcoming events, book tickets and cancel bookings. Admins manage events and seats.
 
-- **Backend:** Node.js, TypeScript, Express, SQLite (`better-sqlite3`), JWT auth, Zod validation
+- **Backend:** Node.js, TypeScript, Express, SQLite (Node’s built-in `node:sqlite`, nothing to compile), JWT auth, Zod validation
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router
 - **Tests:** 110 backend and 32 frontend tests (see [docs/TEST_REPORT.md](docs/TEST_REPORT.md))
 
@@ -14,7 +14,7 @@ A full-stack event ticket booking app built as a TDD kata. Users register, brows
 
 ## Running it locally
 
-Requirements: Node.js 22 or newer.
+Requirements: Node.js 22.13 or newer (tested on 22 and 24). No C++ build tools needed.
 
 ### 1. Backend (http://localhost:4000)
 

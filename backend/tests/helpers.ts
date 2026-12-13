@@ -4,7 +4,7 @@ import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import type { Express } from 'express';
-import type { Database } from 'better-sqlite3';
+import type { DatabaseSync as Database } from 'node:sqlite';
 import { createApp } from '../src/app';
 import { openDatabase } from '../src/db/database';
 import { createUserRepository } from '../src/repositories/userRepository';

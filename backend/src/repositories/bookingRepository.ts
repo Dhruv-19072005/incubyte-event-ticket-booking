@@ -1,4 +1,4 @@
-import type { Database } from 'better-sqlite3';
+import type { DatabaseSync as Database } from 'node:sqlite';
 import type { Category } from '../schemas/event';
 
 export type BookingStatus = 'confirmed' | 'cancelled';
@@ -92,7 +92,7 @@ export function createBookingRepository(db: Database) {
            WHERE b.user_id = ?
            ORDER BY b.booked_at DESC, b.id DESC`,
         )
-        .all(userId) as JoinedRow[];
+        .all(userId) as unknown as JoinedRow[];
       return rows.map((r) => ({
         ...toRecord(r),
         event: {
@@ -117,9 +117,10 @@ export function createBookingRepository(db: Database) {
 
     /** Used when an admin deletes an event. Seats are irrelevant for a deleted event, so none are returned. */
     cancelAllForEvent(eventId: number, nowIso: string): number {
-      return db
-        .prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE event_id = ? AND status = 'confirmed'")
-        .run(nowIso, eventId).changes;
+      return Number(
+        db.prepare("UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE event_id = ? AND status = 'confirmed'").run(nowIso, eventId)
+          .changes,
+      );
     },
   };
 }

@@ -1,4 +1,4 @@
-import type { Database } from 'better-sqlite3';
+import type { DatabaseSync as Database } from 'node:sqlite';
 import type { Category, SearchEventsInput } from '../schemas/event';
 
 /** What the API returns for an event. `price` is in major units (e.g. 499.5). */
@@ -79,7 +79,7 @@ export function createEventRepository(db: Database) {
     listUpcoming(nowIso: string): EventRecord[] {
       const rows = db
         .prepare('SELECT * FROM events WHERE deleted_at IS NULL AND date > ? ORDER BY date ASC, id ASC')
-        .all(nowIso) as EventRow[];
+        .all(nowIso) as unknown as EventRow[];
       return rows.map(toRecord);
     },
 
@@ -115,7 +115,7 @@ export function createEventRepository(db: Database) {
       }
       const rows = db
         .prepare(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY date ASC, id ASC`)
-        .all(...params) as EventRow[];
+        .all(...params) as unknown as EventRow[];
       return rows.map(toRecord);
     },
 
@@ -138,7 +138,7 @@ export function createEventRepository(db: Database) {
     },
 
     update(id: number, fields: Partial<Omit<NewEvent, 'seatsAvailable'>>): EventRecord | undefined {
-      const columns: Record<string, unknown> = {
+      const columns: Record<string, string | number | undefined> = {
         code: fields.code,
         name: fields.name,
         venue: fields.venue,
@@ -149,7 +149,7 @@ export function createEventRepository(db: Database) {
       const entries = Object.entries(columns).filter(([, v]) => v !== undefined);
       if (entries.length > 0) {
         const setClause = entries.map(([col]) => `${col} = ?`).join(', ');
-        db.prepare(`UPDATE events SET ${setClause} WHERE id = ? AND deleted_at IS NULL`).run(...entries.map(([, v]) => v), id);
+        db.prepare(`UPDATE events SET ${setClause} WHERE id = ? AND deleted_at IS NULL`).run(...entries.map(([, v]) => v as string | number), id);
       }
       return findById(id);
     },

@@ -1,7 +1,8 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import type { Database } from 'better-sqlite3';
+import type { DatabaseSync as Database } from 'node:sqlite';
+import { runInTransaction } from './db/database';
 import { authenticate, requireAdmin } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { createBookingRepository } from './repositories/bookingRepository';
@@ -35,8 +36,8 @@ export function createApp(deps: AppDeps): Express {
   const now = deps.now ?? (() => new Date());
   const eventRepo = createEventRepository(deps.db);
   const bookingRepo = createBookingRepository(deps.db);
-  // better-sqlite3 transactions are synchronous, so check-then-write sequences cannot interleave.
-  const transaction = <T>(fn: () => T): T => deps.db.transaction(fn)();
+  // Synchronous transactions: check-then-write sequences cannot interleave.
+  const transaction = <T>(fn: () => T): T => runInTransaction(deps.db, fn);
   const events = createEventService(eventRepo, bookingRepo, now, transaction);
   const bookings = createBookingService(eventRepo, bookingRepo, now, transaction);
 
